@@ -12,7 +12,7 @@ const router = Router();
 
 router.get("/tipos-producto", roleMiddleware("cliente", "administrador"), obtenerTiposProductosController);
 
-router.get("/categoria/:categoriaId/tipos-producto", roleMiddleware("cliente", "administrador"), obtenerTiposPorCategoriaController);
+router.get("/tipos-producto/categoria/:categoriaId", roleMiddleware("cliente", "administrador"), obtenerTiposPorCategoriaController);
 
 router.post("/tipos-producto", roleMiddleware("administrador"), crearTipoProductoController);
 

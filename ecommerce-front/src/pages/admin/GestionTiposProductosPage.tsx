@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { TiposProductos } from '../../services/tipos_productos';
 import { gestionCategorias, gestionTiposProductos } from '../../services/api';
-import { Button, Card, Table } from 'react-bootstrap';
+import { Button, Card, Table, Dropdown } from 'react-bootstrap';
 import CrearTipoProductoModal from '../../components/admin/categorias/CrearTipoProductoModal';
 import type { Categoria } from '../../services/categoria';
 
@@ -25,7 +25,7 @@ const GestionTiposProductosPage = () => {
                 gestionTiposProductos.getAll(),
                 gestionCategorias.getAll()
             ]);
-    
+
             setTiposProductos(respTipos.data);
             setCategorias(respCategorias.data);
 
@@ -51,12 +51,26 @@ const GestionTiposProductosPage = () => {
                             </p>
                         </div>
 
-                        <Button
-                            variant="primary"
-                            onClick={() => setMostrarModal(true)}
-                        >
-                            + Crear tipo de producto
-                        </Button>
+                        <Dropdown>
+                            <Dropdown.Toggle
+                                variant="light"
+                                size="sm"
+                            >
+                                ⋮
+                            </Dropdown.Toggle>
+
+                            <Dropdown.Menu>
+                                <Dropdown.Item
+                                    onClick={() => setMostrarModal(true)}
+                                >
+                                    Crear
+                                </Dropdown.Item>
+
+                                <Dropdown.Item>
+                                    Eliminar
+                                </Dropdown.Item>
+                            </Dropdown.Menu>
+                        </Dropdown>
                     </div>
 
                     {tiposProductos.length === 0 ? (
@@ -80,11 +94,12 @@ const GestionTiposProductosPage = () => {
 
                             <tbody>
                                 {tiposProductos.map((tipoProducto) => (
-
                                     <tr key={tipoProducto.id}>
 
                                         <td>
-                                            {tipoProducto.nombre}
+                                            <strong className="text-primary">
+                                                {tipoProducto.nombre}
+                                            </strong>
                                         </td>
 
                                         <td>
@@ -92,16 +107,27 @@ const GestionTiposProductosPage = () => {
                                         </td>
 
                                         <td className="text-end">
-                                            <Button
-                                                variant="outline-secondary"
-                                                size="sm"
-                                            >
-                                                ⋮
-                                            </Button>
+                                            <Dropdown>
+                                                <Dropdown.Toggle
+                                                    variant="light"
+                                                    size="sm"
+                                                >
+                                                    ⋮
+                                                </Dropdown.Toggle>
+
+                                                <Dropdown.Menu>
+                                                    <Dropdown.Item>
+                                                        Editar
+                                                    </Dropdown.Item>
+
+                                                    <Dropdown.Item>
+                                                        Eliminar
+                                                    </Dropdown.Item>
+                                                </Dropdown.Menu>
+                                            </Dropdown>
                                         </td>
 
                                     </tr>
-
                                 ))}
                             </tbody>
                         </Table>

@@ -13,6 +13,7 @@ import GestionCategoriasPage from './pages/admin/GestionCategoriasPage';
 import GestionTiposProductosPage from './pages/admin/GestionTiposProductosPage';
 import GestionAtributosProductosPage from './pages/admin/GestionProductosAtributosPage';
 import GestionProductosAtributosPage from './pages/admin/GestionProductosAtributosPage';
+import GestionProductosPage from './pages/admin/GestionProductosPage';
 
 
 
@@ -43,7 +44,7 @@ const App: React.FC = () => {
                 <Route path="/gestioncategorias" element={<GestionCategoriasPage />} />
                 <Route path="/gestiontiposproductos" element={<GestionTiposProductosPage />} />
                 <Route path="/gestionproductosatributos" element={<GestionProductosAtributosPage />} />
-
+                <Route path="/gestionproductos" element={<GestionProductosPage />} />
 
               </Route>
 

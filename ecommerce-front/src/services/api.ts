@@ -2,6 +2,8 @@ import axios from 'axios';
 import type { LoginCredentials, LoginResponse } from '../types/auth.types';
 import type { Categoria, CategoriaCrear } from './categoria';
 import type { TipoProductoCrear, TiposProductos } from './tipos_productos';
+import type { TipoProductoAtributo } from './tipo_producto_atributo';
+import type { TipoProductoAtributoValor } from './tipo_producto_atributo_valor';
 
 
 
@@ -60,17 +62,21 @@ export const gestionTiposProductos  = {
 
     getAll: () => api.get<TiposProductos[]>("/tipos-producto"),
 
-    create: (data: TipoProductoCrear) => api.post("/tipos-producto" , data)
+    create: (data: TipoProductoCrear) => api.post("/tipos-producto" , data),
+
+    getByCategoria: (categoriaId: number) => api.get (`/tipos-producto/categoria/${categoriaId}`)
 
 
 }
 
-// Servicio para Tipo Prodcuto Atributos
+// Servicio para Tipo Producto Atributos
 
 export const gestionTipoProductoAtributos = {
 
     getAll: (tipoProductoId: number) =>
-        api.get(`/tipo-producto/${tipoProductoId}/atributos`),
+        api.get<TipoProductoAtributo[]>(
+            `/tipo-producto/${tipoProductoId}/atributos`
+        ),
 
     create: (tipoProductoId: number, data: { nombre: string }) =>
         api.post(`/tipo-producto/${tipoProductoId}/atributos`, data)
@@ -80,10 +86,15 @@ export const gestionTipoProductoAtributos = {
 // Servicio para Tipo Producto Atributo Valores
 
 export const gestionTipoProductoAtributoValores = {
+
     getAll: (tipoProductoAtributoId: number) =>
-        api.get(`/tipo-producto-atributo/${tipoProductoAtributoId}/valores`),
+        api.get<TipoProductoAtributoValor[]>(
+            `/tipo-producto-atributo/${tipoProductoAtributoId}/valores`
+        ),
+
     create: (tipoProductoAtributoId: number, data: { valor: string }) =>
         api.post(`/tipo-producto-atributo/${tipoProductoAtributoId}/valores`, data)
+
 };
 
 export default api;
