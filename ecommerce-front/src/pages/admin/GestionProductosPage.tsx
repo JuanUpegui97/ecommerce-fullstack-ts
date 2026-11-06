@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { gestionCategorias, gestionTipoProductoAtributos, gestionTipoProductoAtributoValores, gestionTiposProductos } from '../../services/api';
+import { gestionCategorias, gestionProductos, gestionTipoProductoAtributos, gestionTipoProductoAtributoValores, gestionTiposProductos, gestionVariantes } from '../../services/api';
 import type { Categoria } from '../../services/categoria';
-import type { TiposProductos } from '../../services/tipos_productos';
+import type { ProductoDTO, TiposProductos } from '../../services/tipos_productos';
 import type { TipoProductoAtributo } from '../../services/tipo_producto_atributo';
 import type { TipoProductoAtributoValor, ValoresAtributosSeleccionados } from '../../services/tipo_producto_atributo_valor';
 import { Form } from 'react-bootstrap';
 import CrearProductoModal, { type ProductoPreview } from '../../components/admin/categorias/CrearProdcutoModal';
+import type { VarianteDTO } from '../../services/variantes';
 
 const GestionProductosPage = () => {
 
@@ -13,13 +14,15 @@ const GestionProductosPage = () => {
     const [tiposProductos, setTiposProductos] = useState<TiposProductos[]>([]);
     const [atributos, setAtributos] = useState<TipoProductoAtributo[]>([]);
     const [valores, setValores] = useState<TipoProductoAtributoValor[]>([]);
+    const [productos, setProductos] = useState<ProductoDTO[]>([]);
     const [valoresSeleccionados, setValoresSeleccionados] = useState<ValoresAtributosSeleccionados[]>([]);
     const [loading, setLoading] = useState(false);
     const [categoriaSeleccionada, setCategoriaSeleccionada] = useState<number>(0);
     const [tipoProductoSeleccionado, setTipoProductoSeleccionado] = useState<number>(0);
     const [atributoSeleccionado, setAtributoSeleccionado] = useState<number>(0);
     const [mostrarFormulario, setMostrarFormulario] = useState(false);
-
+    const [productoSeleccionado, setProductoSeleccionado] = useState<ProductoDTO | null>(null);
+    const [variantes, setVariantes] = useState<VarianteDTO[]>([]);
     const [nombreProducto, setNombreProducto] = useState("");
     const [descripcionProducto, setDescripcionProducto] = useState("");
     const [precioProducto, setPrecioProducto] = useState(0);
@@ -91,12 +94,39 @@ const GestionProductosPage = () => {
         }
     };
 
+    const cargarProductos = async (tipoProductoId: number) => {
+
+        try {
+
+            const respuesta = await gestionProductos.getByTipoProducto(tipoProductoId);
+
+            setProductos(respuesta.data);
+
+        } catch (error) {
+
+            console.error('Error al cargar  Productos:', error);
+
+        }
+    };
+
+    const cargarVariantes = async (productoId: number) => {
+        try {
+
+            const respuesta = await gestionVariantes.getByProducto(productoId);
+
+            setVariantes(respuesta.data);
+
+        } catch (error) {
+
+            console.error("Error al cargar variantes:", error);
+        }
+    };
+
     const crearProducto = () => {
 
         console.log("Crear producto");
 
     }
-
 
     const renderHeader = () => {
         return (
@@ -188,8 +218,7 @@ const GestionProductosPage = () => {
 
                 {tipoProductoSeleccionado !== 0 && (
                     <div className="mt-4">
-                        {renderTiposProductosAtributos()}
-                        {renderDatosProducto()}
+                        {renderProductos()}
                     </div>
                 )}
             </div>
@@ -216,7 +245,10 @@ const GestionProductosPage = () => {
                         setTipoProductoSeleccionado(tipoProductoId);
 
                         if (tipoProductoId) {
-                            cargarAtributos(tipoProductoId);
+                            setProductos([]);
+                            cargarProductos(tipoProductoId);
+                        } else {
+                            setProductos([]);
                         }
                     }}
                 >
@@ -230,6 +262,7 @@ const GestionProductosPage = () => {
                         </option>
                     ))}
                 </select>
+
             </div>
         );
     };
@@ -378,6 +411,89 @@ const GestionProductosPage = () => {
         );
     };
 
+    const renderProductos = () => {
+        return (
+            <div className="mt-4">
+                <h5 className="mb-3">Productos existentes</h5>
+
+                {productos.length === 0 ? (
+                    <p className="text-muted">
+                        No hay productos registrados para este tipo.
+                    </p>
+                ) : (
+                    <div className="row">
+                        {productos.map((producto) => (
+                            <div key={producto.id} className="col-md-4 mb-3">
+                                <div
+                                    className="card"
+                                    role="button"
+                                    onClick={() => {
+                                        setProductoSeleccionado(producto);
+                                        setVariantes([]);
+                                        cargarVariantes(producto.id);
+                                    }}
+                                >
+                                    <div className="card-body">
+                                        <h6>{producto.nombre}</h6>
+
+                                        <p className="text-muted mb-0">
+                                            {producto.descripcion}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+
+                {productoSeleccionado !== null && (
+                    <div className="mt-4">
+                        {renderVariantes()}
+                    </div>
+                )}
+            </div>
+        );
+    };
+
+    const renderVariantes = () => {
+        return (
+            <div className="mt-4">
+                <h5>Variantes de {productoSeleccionado?.nombre}</h5>
+
+                {variantes.length === 0 ? (
+                    <p className="text-muted">
+                        Este producto todavía no tiene variantes.
+                    </p>
+                ) : (
+                    <div className="row">
+                        {variantes.map((variante) => (
+                            <div key={variante.id} className="col-md-4 mb-3">
+                                <div className="card">
+                                    <div className="card-body">
+                                        <h6>SKU: {variante.sku}</h6>
+
+                                        <p>Precio: {variante.precio} €</p>
+                                        <p>Stock: {variante.stock}</p>
+
+                                        <div>
+                                            <strong>Características:</strong>
+
+                                            {variante.caracteristicas.map((caracteristica, index) => (
+                                                <p key={index} className="mb-1">
+                                                    {caracteristica.atributo}: {caracteristica.valor}
+                                                </p>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+        );
+    };
+
     const renderImagenProducto = () => {
         return (
             <div>
@@ -458,6 +574,7 @@ const GestionProductosPage = () => {
                 show={mostrarModal}
                 onClose={() => setMostrarModal(false)}
                 producto={productoPreview}
+                onConfirm={crearProducto}
             />
         </div>
     );

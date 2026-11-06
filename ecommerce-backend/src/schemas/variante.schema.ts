@@ -1,7 +1,12 @@
+
 import { z } from "zod";
 
 export const crearVarianteSchema = z.object({
-    sku: z.string().min(1),
     stock: z.number().int().min(0),
-    precio: z.number().positive()
+    precio: z.number().positive(),
+    caracteristicas: z.array(
+        z.object({
+            tipo_producto_atributo_valor_id: z.number().int().positive()
+        })
+    ).min(1)
 });

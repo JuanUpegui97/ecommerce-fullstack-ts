@@ -9,3 +9,10 @@ export interface TipoProductoCrear {
     categoria_id:number;
     nombre:string;
 }
+
+export interface ProductoDTO {
+    id: number;
+    tipo_producto_id: number;
+    nombre: string;
+    descripcion: string | null;
+}

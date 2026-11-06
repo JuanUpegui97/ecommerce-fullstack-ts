@@ -15,10 +15,12 @@ export interface ProductoPreview {
 interface CrearProductoModalProps {
     show: boolean;
     onClose: () => void;
+    onConfirm: () => void;
     producto: ProductoPreview;
 }
 
-const CrearProductoModal = ({ show, onClose, producto }: CrearProductoModalProps) => {
+const CrearProductoModal = ({ show, onClose, onConfirm, producto }: CrearProductoModalProps) => {
+
 
     return (
 
@@ -79,7 +81,8 @@ const CrearProductoModal = ({ show, onClose, producto }: CrearProductoModalProps
 
                 <Button
                     variant="primary"
-                    type="submit"
+                    type="button"
+                    onClick={onConfirm}
                 >
                     Confirmar
                 </Button>

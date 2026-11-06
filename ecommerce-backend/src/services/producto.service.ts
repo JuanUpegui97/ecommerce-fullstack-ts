@@ -1,6 +1,7 @@
 import {
     obtenerProductos,
-    crearProducto
+    crearProducto,
+    obtenerProductosPorTipo
 } from "../repositories/productos.repository.js";
 
 import { CrearProductoDTO } from "../dto/producto.dto.js";
@@ -13,4 +14,8 @@ export const crearProductoService = async (
     data: CrearProductoDTO
 ) => {
     return await crearProducto(data);
+};
+
+export const  obtenerProductosPorTipoService = async (tipoProductoId: number) => {
+  return await obtenerProductosPorTipo(tipoProductoId)
 };

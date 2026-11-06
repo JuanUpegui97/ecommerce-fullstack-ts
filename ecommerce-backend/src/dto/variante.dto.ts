@@ -1,5 +1,7 @@
 export interface CrearVarianteDTO {
-    sku: string;
     stock: number;
     precio: number;
+    caracteristicas: {
+        tipo_producto_atributo_valor_id: number;
+    }[];
 }

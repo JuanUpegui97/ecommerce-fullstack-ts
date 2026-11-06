@@ -1,5 +1,5 @@
 export interface CrearProductoDTO {
-    categoria_id: number;
+    tipo_producto_id: number;
     nombre: string;
     descripcion?: string;
 }

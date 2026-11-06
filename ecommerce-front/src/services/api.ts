@@ -1,9 +1,10 @@
 import axios from 'axios';
 import type { LoginCredentials, LoginResponse } from '../types/auth.types';
 import type { Categoria, CategoriaCrear } from './categoria';
-import type { TipoProductoCrear, TiposProductos } from './tipos_productos';
+import type { ProductoDTO, TipoProductoCrear, TiposProductos } from './tipos_productos';
 import type { TipoProductoAtributo } from './tipo_producto_atributo';
 import type { TipoProductoAtributoValor } from './tipo_producto_atributo_valor';
+import type { VarianteDTO } from './variantes';
 
 
 
@@ -43,7 +44,9 @@ export const authService = {
 
 export const gestionProductos = {
 
-    getAll: () => api.get('/productos')
+    getAll: () => api.get('/productos'),
+
+    getByTipoProducto: (tipoProductoId: number) => api.get<ProductoDTO[]>(`/productos/tipo/${tipoProductoId}`) 
 };
 
 // Sercicio para Categorias
@@ -94,6 +97,14 @@ export const gestionTipoProductoAtributoValores = {
 
     create: (tipoProductoAtributoId: number, data: { valor: string }) =>
         api.post(`/tipo-producto-atributo/${tipoProductoAtributoId}/valores`, data)
+
+};
+
+// Servicio para variantes
+
+export const gestionVariantes = {
+
+    getByProducto: (productoId: number) => api.get<VarianteDTO[]>(`/productos/${productoId}/variantes`)
 
 };
 
