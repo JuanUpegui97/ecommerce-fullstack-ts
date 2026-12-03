@@ -1,3 +1,3 @@
 import upload from "../config/multer.js";
 
-export const uploadImagen = upload.single("imagen");
+export const uploadImagen = upload.array("imagen", 10);

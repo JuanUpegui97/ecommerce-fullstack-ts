@@ -10,6 +10,7 @@ export const obtenerVariantesPorProducto = async (productoId: number) => {
             v.sku,
             v.stock,
             v.precio,
+
             COALESCE(
                 JSON_AGG(
                     JSON_BUILD_OBJECT(
@@ -19,16 +20,32 @@ export const obtenerVariantesPorProducto = async (productoId: number) => {
                     ORDER BY a.id
                 ) FILTER (WHERE a.id IS NOT NULL),
                 '[]'
-            ) AS caracteristicas
+            ) AS caracteristicas,
+
+            COALESCE(
+                (
+                    SELECT JSON_AGG(vi.url ORDER BY vi.id)
+                    FROM variante_imagenes vi
+                    WHERE vi.variante_id = v.id
+                ),
+                '[]'
+            ) AS imagenes
+
         FROM variantes v
+
         LEFT JOIN variante_caracteristicas vc
             ON vc.variante_id = v.id
+
         LEFT JOIN tipo_producto_atributo_valores av
             ON av.id = vc.tipo_producto_atributo_valor_id
+
         LEFT JOIN tipo_producto_atributos a
             ON a.id = av.tipo_producto_atributo_id
+
         WHERE v.producto_id = $1
+
         GROUP BY v.id
+
         ORDER BY v.id;
         `,
         [productoId]
@@ -36,9 +53,6 @@ export const obtenerVariantesPorProducto = async (productoId: number) => {
 
     return result.rows;
 };
-
-
-
 
 export const crearVariante = async (productoId: number, data: CrearVarianteDTO) => {
 

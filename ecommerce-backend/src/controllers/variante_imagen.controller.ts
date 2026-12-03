@@ -23,38 +23,54 @@ export const crearVarianteImagenController = async (req: Request, res: Response)
     try {
         const varianteId = Number(req.params.varianteId);
 
-        const archivo = req.file;
+        console.log("varianteId:", varianteId);
 
-        if (!archivo) {
+        const archivos = req.files as Express.Multer.File[];
+
+        console.log("Archivos recibidos:", archivos);
+
+        if (!archivos || archivos.length === 0) {
             return res.status(400).json({
-                mensaje: "La imagen es obligatoria"
+                mensaje: "Debes enviar al menos una imagen"
             });
         }
 
-        console.log("Imagen recibida:", archivo.originalname);
+        const imagenesCreadas = [];
 
-        const imagenUrl = await subirImagenCloudinary(archivo);
+        for (const archivo of archivos) {
+            console.log("Imagen recibida:", archivo.originalname);
 
-        const data = crearVarianteImagenSchema.safeParse({
-            url: imagenUrl
+            const imagenUrl = await subirImagenCloudinary(archivo);
+
+            const data = crearVarianteImagenSchema.safeParse({
+                url: imagenUrl
+            });
+
+            if (!data.success) {
+                return res.status(400).json({
+                    mensaje: "URL inválida",
+                    errores: data.error.flatten()
+                });
+            }
+
+            const varianteImagen = await crearVarianteImagenService(
+                varianteId,
+                data.data
+            );
+
+            imagenesCreadas.push(varianteImagen);
+        }
+
+        return res.status(201).json({
+            mensaje: "Imágenes asociadas correctamente a la variante",
+            imagenes: imagenesCreadas
         });
-
-        if (!data.success) {
-            return res.status(400).json({
-                mensaje: "URL inválida",
-                errores: data.error.flatten()
-            });
-        }
-
-        const varianteImagen = await crearVarianteImagenService(varianteId, data.data);
-
-        return res.status(201).json(varianteImagen);
 
     } catch (error) {
         console.error(error);
 
         return res.status(500).json({
-            mensaje: "Error al crear imagen con variante"
+            mensaje: "Error al crear imágenes de la variante"
         });
     }
 };

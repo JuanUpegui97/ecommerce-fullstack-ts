@@ -7,8 +7,6 @@ const PORT = 3000;
 const iniciarServidor = async () => {
     try {
 
-        console.log("🔌 Conectando a PostgreSQL...");
-
         await pool.query("SELECT 1");
 
         console.log("✅ PostgreSQL conectado.");

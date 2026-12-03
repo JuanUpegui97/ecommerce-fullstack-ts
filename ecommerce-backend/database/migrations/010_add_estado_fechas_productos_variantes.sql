@@ -1,0 +1,32 @@
+
+ALTER TABLE productos
+ADD COLUMN activo BOOLEAN NOT NULL DEFAULT TRUE,
+ADD COLUMN fecha_creacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ADD COLUMN fecha_actualizacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE variantes
+ADD COLUMN activo BOOLEAN NOT NULL DEFAULT TRUE,
+ADD COLUMN fecha_creacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ADD COLUMN fecha_actualizacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP;
+
+
+CREATE OR REPLACE FUNCTION actualizar_fecha_modificacion()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.fecha_actualizacion = CURRENT_TIMESTAMP;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+
+CREATE TRIGGER trigger_actualizar_fecha_producto
+BEFORE UPDATE ON productos
+FOR EACH ROW
+EXECUTE FUNCTION actualizar_fecha_modificacion();
+
+
+
+CREATE TRIGGER trigger_actualizar_fecha_variante
+BEFORE UPDATE ON variantes
+FOR EACH ROW
+EXECUTE FUNCTION actualizar_fecha_modificacion();

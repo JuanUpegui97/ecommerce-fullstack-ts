@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { gestionCategorias, gestionProductos, gestionTipoProductoAtributos, gestionTipoProductoAtributoValores, gestionTiposProductos, gestionVariantes } from '../../services/api';
+import { gestionCategorias, gestionDashboard, gestionProductos, gestionTipoProductoAtributos, gestionTipoProductoAtributoValores, gestionTiposProductos, gestionVariantes } from '../../services/api';
 import type { Categoria } from '../../services/categoria';
 import type { ProductoDTO, TiposProductos } from '../../services/tipos_productos';
 import type { TipoProductoAtributo } from '../../services/tipo_producto_atributo';
 import type { TipoProductoAtributoValor, ValoresAtributosSeleccionados } from '../../services/tipo_producto_atributo_valor';
-import { Form } from 'react-bootstrap';
-import CrearProductoModal, { type ProductoPreview } from '../../components/admin/categorias/CrearProdcutoModal';
-import type { VarianteDTO } from '../../services/variantes';
+import type { CrearVarianteDTO, VarianteDTO } from '../../services/variantes';
+import CrearVarianteModal from '../../components/admin/categorias/CrearVarianteModal';
+import CrearProductoModal from '../../components/admin/categorias/CrearProductoModal';
+import type { EstadisticasDashboard, ProductoDashboard } from '../../services/dashboard';
+
 
 const GestionProductosPage = () => {
 
@@ -19,8 +21,6 @@ const GestionProductosPage = () => {
     const [loading, setLoading] = useState(false);
     const [categoriaSeleccionada, setCategoriaSeleccionada] = useState<number>(0);
     const [tipoProductoSeleccionado, setTipoProductoSeleccionado] = useState<number>(0);
-    const [atributoSeleccionado, setAtributoSeleccionado] = useState<number>(0);
-    const [mostrarFormulario, setMostrarFormulario] = useState(false);
     const [productoSeleccionado, setProductoSeleccionado] = useState<ProductoDTO | null>(null);
     const [variantes, setVariantes] = useState<VarianteDTO[]>([]);
     const [nombreProducto, setNombreProducto] = useState("");
@@ -28,10 +28,12 @@ const GestionProductosPage = () => {
     const [precioProducto, setPrecioProducto] = useState(0);
     const [stockProducto, setStockProducto] = useState(0);
 
-    const [imagenProducto, setImagenProducto] = useState<File | null>(null);
-
+    const [imagenesProducto, setImagenesProducto] = useState<File[]>([]);
     const [mostrarModal, setMostrarModal] = useState(false);
-
+    const [mostrarModalVariante, setMostrarModalVariante] = useState(false);
+    const [estadisticas, setEstadisticas] = useState<EstadisticasDashboard | null>(null);
+    const [productosAleatorios, setProductosAleatorios] = useState<ProductoDashboard[]>([]);
+    const [cargandoDashboard, setCargandoDashboard] = useState(false);
 
 
 
@@ -74,6 +76,8 @@ const GestionProductosPage = () => {
 
             setAtributos(respuesta.data);
 
+            console.log("Atributos cargados:", respuesta.data);
+
             const atributos = respuesta.data;
 
             const respuestasValores = await Promise.all(
@@ -89,6 +93,8 @@ const GestionProductosPage = () => {
 
             setValores(todosLosValores);
 
+            console.log("Valores cargados:", todosLosValores);
+
         } catch (error) {
             console.error("Error al cargar atributos:", error);
         }
@@ -101,6 +107,8 @@ const GestionProductosPage = () => {
             const respuesta = await gestionProductos.getByTipoProducto(tipoProductoId);
 
             setProductos(respuesta.data);
+
+            console.log("Productos cargados:", respuesta.data);
 
         } catch (error) {
 
@@ -122,105 +130,254 @@ const GestionProductosPage = () => {
         }
     };
 
-    const crearProducto = () => {
+    const cargarDashboard = async () => {
+        try {
+            setCargandoDashboard(true);
 
-        console.log("Crear producto");
+            const [responseEstadisticas, responseProductos] = await Promise.all([
+                gestionDashboard.getEstadisticas(),
+                gestionDashboard.getProductosAleatorios()
+            ]);
 
-    }
+            setEstadisticas(responseEstadisticas.data);
+            setProductosAleatorios(responseProductos.data);
+
+        } catch (error) {
+            console.error("Error al cargar dashboard:", error);
+        } finally {
+            setCargandoDashboard(false);
+        }
+    };
+
+    const crearProducto = async () => {
+        try {
+            await gestionProductos.create({
+                nombre: nombreProducto,
+                descripcion: descripcionProducto,
+                tipo_producto_id: tipoProductoSeleccionado
+            });
+
+            setNombreProducto("");
+            setDescripcionProducto("");
+            setMostrarModal(false);
+
+            if (tipoProductoSeleccionado) {
+                cargarProductos(tipoProductoSeleccionado);
+            }
+
+        } catch (error) {
+            console.error("Error al crear el producto:", error);
+        }
+    };
+
+    const crearVariante = async () => {
+        try {
+            if (!productoSeleccionado) return;
+
+            const data: CrearVarianteDTO = {
+                stock: stockProducto,
+                precio: precioProducto,
+                caracteristicas: valoresSeleccionados.map((item) => ({
+                    tipo_producto_atributo_valor_id:
+                        item.tipo_producto_atributo_valor_id
+                }))
+            };
+
+            const respuesta = await gestionVariantes.create(
+                productoSeleccionado.id,
+                data
+            );
+
+            const varianteId = respuesta.data.id;
+
+            console.log("imagenesProducto", imagenesProducto);
+
+            if (imagenesProducto.length > 0) {
+                await gestionVariantes.subirImagenes(
+                    varianteId,
+                    imagenesProducto
+                );
+            }
+
+            setStockProducto(0);
+            setPrecioProducto(0);
+            setValoresSeleccionados([]);
+            setImagenesProducto([]);
+            setMostrarModalVariante(false);
+
+            cargarVariantes(productoSeleccionado.id);
+
+        } catch (error) {
+            console.error("Error al crear la variante:", error);
+        }
+    };
 
     const renderHeader = () => {
         return (
-            <div className="d-flex justify-content-between align-items-center mb-4">
-                <div>
-                    <h1 className="mb-1">Productos</h1>
-                    <p className="text-muted mb-0">
-                        Administra los productos de tu tienda.
-                    </p>
-                </div>
-
-                <button
-                    className="btn btn-primary"
-                    onClick={() => setMostrarFormulario(true)}
-                >
-                    + Agregar producto
-                </button>
+            <div className="mb-4">
+                <h1 className="mb-1">Productos</h1>
+                <p className="text-muted mb-0">
+                    Administra los productos de tu tienda.
+                </p>
             </div>
         );
     };
 
-    const renderFormulario = () => {
-        if (!mostrarFormulario) {
-            return null;
-        }
-
+    const renderEstadisticasDashboard = () => {
         return (
-            <div className="card shadow-sm border-0">
-                <div className="card-body p-4">
-                    <h4 className="mb-4">Agregar producto</h4>
+            <div className="row g-3 mb-4">
+                <div className="col-md-4">
+                    <div className="card shadow-sm h-100">
+                        <div className="card-body">
+                            <p className="text-muted mb-1">Total productos</p>
+                            <h3>{estadisticas?.totalProductos ?? 0}</h3>
+                        </div>
+                    </div>
+                </div>
 
-                    {renderCategorias()}
+                <div className="col-md-4">
+                    <div className="card shadow-sm h-100">
+                        <div className="card-body">
+                            <p className="text-muted mb-1">Total variantes</p>
+                            <h3>{estadisticas?.totalVariantes ?? 0}</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="col-md-4">
+                    <div className="card shadow-sm h-100">
+                        <div className="card-body">
+                            <p className="text-muted mb-1">Variantes disponibles</p>
+                            <h3>{estadisticas?.variantesDisponibles ?? 0}</h3>
+                        </div>
+                    </div>
                 </div>
             </div>
+        );
+    };
 
+    const renderProductosCarrusel = () => {
+        return (
+            <div className="card shadow-sm mb-4">
+                <div className="card-body">
+                    <h5 className="mb-3">Productos destacados</h5>
+
+                    {cargandoDashboard ? (
+                        <p className="text-muted">Cargando productos...</p>
+                    ) : productosAleatorios.length === 0 ? (
+                        <p className="text-muted">No hay productos disponibles.</p>
+                    ) : (
+                        <div className="d-flex gap-3 overflow-auto pb-2">
+                            {productosAleatorios.map((producto) => (
+                                <div
+                                    key={producto.id}
+                                    className="card flex-shrink-0"
+                                    style={{ width: "220px" }}
+                                >
+                                    <img
+                                        src={producto.imagen || "/placeholder.png"}
+                                        alt={producto.nombre}
+                                        className="card-img-top"
+                                        style={{
+                                            height: "160px",
+                                            objectFit: "cover"
+                                        }}
+                                    />
+
+                                    <div className="card-body">
+                                        <h6 className="card-title">
+                                            {producto.nombre}
+                                        </h6>
+
+                                        <p className="text-muted small mb-0">
+                                            {producto.descripcion || "Sin descripción"}
+                                        </p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            </div>
         );
     };
 
     const renderCategorias = () => {
+
+        if (loading) {
+            return <p className="text-muted">Cargando categorías...</p>;
+        }
+
         return (
-            <div className="mb-4">
-                <div className="row">
+            <div className="card shadow-sm border-0 mb-4">
+                <div className="card-body p-4">
 
-                    <div className="col-md-6">
-                        <label
-                            htmlFor="categoria"
-                            className="form-label fw-semibold"
-                        >
-                            Categoría
-                        </label>
+                    <h5 className="mb-3">Catálogo de productos</h5>
+                    <p className="text-muted mb-4">
+                        Selecciona una categoría y un tipo de producto para consultar su catálogo.
+                    </p>
 
-                        <select
-                            id="categoria"
-                            className="form-select"
-                            value={categoriaSeleccionada ?? ""}
-                            onChange={(e) => {
-                                const categoriaId = Number(e.target.value);
+                    <div className="row">
 
-                                setCategoriaSeleccionada(categoriaId);
-                                setTipoProductoSeleccionado(0);
+                        <div className="col-md-6">
+                            <label
+                                htmlFor="categoria"
+                                className="form-label fw-semibold"
+                            >
+                                Categoría
+                            </label>
 
-                                if (categoriaId) {
-                                    cargarTipoProducto(categoriaId);
-                                }
-                            }}
-                        >
-                            <option value="">
-                                -- Seleccione una categoría --
-                            </option>
+                            <select
+                                id="categoria"
+                                className="form-select"
+                                value={categoriaSeleccionada ?? ""}
+                                onChange={(e) => {
+                                    const categoriaId = Number(e.target.value);
 
-                            {categorias.map((categoria) => (
-                                <option
-                                    key={categoria.id}
-                                    value={categoria.id}
-                                >
-                                    {categoria.nombre}
+                                    setCategoriaSeleccionada(categoriaId);
+                                    setTipoProductoSeleccionado(0);
+                                    setTiposProductos([]);
+                                    setProductos([]);
+                                    setProductoSeleccionado(null);
+                                    setVariantes([]);
+                                    setAtributos([]);
+                                    setValores([]);
+
+                                    if (categoriaId) {
+                                        cargarTipoProducto(categoriaId);
+                                    }
+                                }}
+                            >
+                                <option value="">
+                                    -- Seleccione una categoría --
                                 </option>
-                            ))}
-                        </select>
+
+                                {categorias.map((categoria) => (
+                                    <option
+                                        key={categoria.id}
+                                        value={categoria.id}
+                                    >
+                                        {categoria.nombre}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        {categoriaSeleccionada !== 0 && (
+                            <div className="col-md-6">
+                                {renderTiposProductos()}
+                            </div>
+                        )}
+
                     </div>
 
-                    {categoriaSeleccionada !== 0 && (
-                        <div className="col-md-6">
-                            {renderTiposProductos()}
+                    {tipoProductoSeleccionado !== 0 && (
+                        <div className="mt-4 pt-3 border-top">
+                            {renderProductos()}
                         </div>
                     )}
 
                 </div>
-
-                {tipoProductoSeleccionado !== 0 && (
-                    <div className="mt-4">
-                        {renderProductos()}
-                    </div>
-                )}
             </div>
         );
     };
@@ -244,12 +401,17 @@ const GestionProductosPage = () => {
 
                         setTipoProductoSeleccionado(tipoProductoId);
 
+                        setProductos([]);
+                        setProductoSeleccionado(null);
+                        setVariantes([]);
+                        setAtributos([]);
+                        setValores([]);
+
                         if (tipoProductoId) {
-                            setProductos([]);
                             cargarProductos(tipoProductoId);
-                        } else {
-                            setProductos([]);
+                            cargarAtributos(tipoProductoId);
                         }
+
                     }}
                 >
                     <option value="">
@@ -267,165 +429,46 @@ const GestionProductosPage = () => {
         );
     };
 
-    const renderTiposProductosAtributos = () => {
-        return (
-            <div className="mb-4">
-                <label className="form-label fw-semibold">
-                    Atributos
-                </label>
-
-                <div className="row">
-                    {atributos.map((atributo) => {
-                        const valoresAtributo = valores.filter(
-                            (valor) =>
-                                valor.tipo_producto_atributo_id === atributo.id
-                        );
-
-                        return (
-                            <div
-                                key={atributo.id}
-                                className="col-md-4 mb-3"
-                            >
-                                <label className="form-label">
-                                    {atributo.nombre}
-                                </label>
-
-                                <select
-                                    className="form-select"
-                                    onChange={(e) => {
-                                        const atributoId = atributo.id;
-                                        const valorId = Number(e.target.value);
-
-                                        const valorAtributo: ValoresAtributosSeleccionados = {
-                                            tipo_producto_atributo_id: atributoId,
-                                            tipo_producto_atributo_valor_id: valorId
-                                        };
-
-                                        setValoresSeleccionados((anteriores) => [
-                                            ...anteriores.filter(
-                                                (anterior) =>
-                                                    anterior.tipo_producto_atributo_id !==
-                                                    valorAtributo.tipo_producto_atributo_id
-                                            ),
-                                            valorAtributo
-                                        ]);
-
-                                        console.log(valorAtributo);
-                                    }}
-                                >
-                                    <option value="">
-                                        -- Seleccione {atributo.nombre} --
-                                    </option>
-
-                                    {valoresAtributo.map((valor) => (
-                                        <option
-                                            key={valor.id}
-                                            value={valor.id}
-                                        >
-                                            {valor.valor}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                        );
-                    })}
-                </div>
-            </div>
-        );
-    };
-
-    const renderDatosProducto = () => {
-        return (
-            <div className="mt-4">
-                <h5 className="mb-3">Datos del producto</h5>
-
-                <Form>
-                    <div className="row">
-                        <div className="col-md-6">
-                            <Form.Group className="mb-3" controlId="nombreProducto">
-                                <Form.Label>Nombre producto</Form.Label>
-                                <Form.Control
-                                    type="text"
-                                    value={nombreProducto}
-                                    onChange={(e) => setNombreProducto(e.target.value)}
-                                />
-                            </Form.Group>
-                        </div>
-
-                        <div className="col-md-3">
-                            <Form.Group className="mb-3" controlId="precioProducto">
-                                <Form.Label>Precio</Form.Label>
-                                <Form.Control
-                                    type="number"
-                                    value={precioProducto}
-                                    onChange={(e) => setPrecioProducto(Number(e.target.value))}
-                                />
-                            </Form.Group>
-                        </div>
-
-                        <div className="col-md-3">
-                            <Form.Group className="mb-3" controlId="stockProducto">
-                                <Form.Label>Stock</Form.Label>
-                                <Form.Control
-                                    type="number"
-                                    value={stockProducto}
-                                    onChange={(e) => setStockProducto(Number(e.target.value))}
-                                />
-                            </Form.Group>
-                        </div>
-                    </div>
-
-                    <div className="row">
-                        <div className="col-md-6">
-                            <Form.Group className="mb-3" controlId="descripcionProducto">
-                                <Form.Label>Descripción</Form.Label>
-                                <Form.Control
-                                    as="textarea"
-                                    rows={3}
-                                    value={descripcionProducto}
-                                    onChange={(e) => setDescripcionProducto(e.target.value)}
-                                />
-                            </Form.Group>
-                        </div>
-
-
-                        <div className="col-md-6">
-                            {renderImagenProducto()}
-                        </div>
-
-                    </div>
-
-                    <div className="d-flex justify-content-end mt-4">
-                        <button
-                            type="button"
-                            className="btn btn-primary"
-                            onClick={() => setMostrarModal(true)}
-                        >
-                            Crear producto
-                        </button>
-                    </div>
-
-
-                </Form>
-            </div>
-        );
-    };
 
     const renderProductos = () => {
         return (
             <div className="mt-4">
-                <h5 className="mb-3">Productos existentes</h5>
+
+                <div className="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 className="mb-1">Productos</h5>
+                        <p className="text-muted mb-0">
+                            Selecciona un producto para administrar sus variantes.
+                        </p>
+                    </div>
+
+                    <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => setMostrarModal(true)}
+                    >
+                        + Crear producto
+                    </button>
+                </div>
 
                 {productos.length === 0 ? (
-                    <p className="text-muted">
-                        No hay productos registrados para este tipo.
-                    </p>
+                    <div className="text-center border rounded p-4">
+                        <p className="text-muted mb-2">
+                            No hay productos registrados para este tipo.
+                        </p>
+                        <p className="mb-0">
+                            Puedes crear el primero con el botón «Crear producto».
+                        </p>
+                    </div>
                 ) : (
                     <div className="row">
                         {productos.map((producto) => (
-                            <div key={producto.id} className="col-md-4 mb-3">
+                            <div key={producto.id} className="col-md-4 col-lg-3 mb-3">
                                 <div
-                                    className="card"
+                                    className={`card h-100 ${productoSeleccionado?.id === producto.id
+                                        ? "border-primary shadow"
+                                        : "border-0 shadow-sm"
+                                        }`}
                                     role="button"
                                     onClick={() => {
                                         setProductoSeleccionado(producto);
@@ -434,11 +477,19 @@ const GestionProductosPage = () => {
                                     }}
                                 >
                                     <div className="card-body">
-                                        <h6>{producto.nombre}</h6>
+                                        <h6 className="card-title">
+                                            {producto.nombre}
+                                        </h6>
 
-                                        <p className="text-muted mb-0">
-                                            {producto.descripcion}
+                                        <p className="text-muted small mb-2">
+                                            {producto.descripcion || "Sin descripción"}
                                         </p>
+
+                                        {productoSeleccionado?.id === producto.id && (
+                                            <span className="badge bg-primary">
+                                                Seleccionado
+                                            </span>
+                                        )}
                                     </div>
                                 </div>
                             </div>
@@ -447,134 +498,175 @@ const GestionProductosPage = () => {
                 )}
 
                 {productoSeleccionado !== null && (
-                    <div className="mt-4">
+                    <div className="mt-4 pt-3 border-top">
                         {renderVariantes()}
                     </div>
                 )}
+
             </div>
         );
     };
 
+
+
     const renderVariantes = () => {
         return (
             <div className="mt-4">
-                <h5>Variantes de {productoSeleccionado?.nombre}</h5>
+
+                <div className="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 className="mb-1">
+                            Variantes de {productoSeleccionado?.nombre}
+                        </h5>
+                        <p className="text-muted mb-0">
+                            Administra precios, existencias e imágenes.
+                        </p>
+                    </div>
+
+                    <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => setMostrarModalVariante(true)}
+                    >
+                        + Agregar variante
+                    </button>
+                </div>
 
                 {variantes.length === 0 ? (
-                    <p className="text-muted">
-                        Este producto todavía no tiene variantes.
-                    </p>
+                    <div className="text-center border rounded p-4">
+                        <p className="text-muted mb-0">
+                            Este producto todavía no tiene variantes.
+                        </p>
+                    </div>
                 ) : (
                     <div className="row">
                         {variantes.map((variante) => (
-                            <div key={variante.id} className="col-md-4 mb-3">
-                                <div className="card">
+                            <div key={variante.id} className="col-md-6 col-lg-4 mb-3">
+                                <div className="card h-100 shadow-sm border-0">
+
                                     <div className="card-body">
-                                        <h6>SKU: {variante.sku}</h6>
 
-                                        <p>Precio: {variante.precio} €</p>
-                                        <p>Stock: {variante.stock}</p>
+                                        {variante.imagenes?.length > 0 ? (
+                                            <div className="d-flex flex-wrap gap-2 mb-3">
+                                                {variante.imagenes.map((imagen, index) => (
+                                                    <img
+                                                        key={index}
+                                                        src={imagen}
+                                                        alt={`Imagen de ${variante.sku}`}
+                                                        className="rounded"
+                                                        style={{
+                                                            width: "80px",
+                                                            height: "80px",
+                                                            objectFit: "cover"
+                                                        }}
+                                                    />
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <div className="bg-light rounded text-center p-4 mb-3">
+                                                <span className="text-muted">
+                                                    Sin imágenes
+                                                </span>
+                                            </div>
+                                        )}
 
-                                        <div>
-                                            <strong>Características:</strong>
+                                        <h6 className="mb-3">
+                                            SKU: {variante.sku}
+                                        </h6>
+
+                                        <div className="d-flex justify-content-between mb-2">
+                                            <span className="text-muted">Precio</span>
+                                            <strong>{variante.precio} €</strong>
+                                        </div>
+
+                                        <div className="d-flex justify-content-between align-items-center mb-3">
+                                            <span className="text-muted">Stock</span>
+
+                                            <div className="text-end">
+                                                <strong className="me-2">{variante.stock}</strong>
+
+                                                {variante.stock > 0 ? (
+                                                    <span className="badge bg-success">Disponible</span>
+                                                ) : (
+                                                    <span className="badge bg-danger">Agotado</span>
+                                                )}
+                                            </div>
+                                        </div>
+                                        <div className="border-top pt-3">
+                                            <strong className="small">
+                                                Características
+                                            </strong>
 
                                             {variante.caracteristicas.map((caracteristica, index) => (
-                                                <p key={index} className="mb-1">
+                                                <div
+                                                    key={index}
+                                                    className="small text-muted mt-1"
+                                                >
                                                     {caracteristica.atributo}: {caracteristica.valor}
-                                                </p>
+                                                </div>
                                             ))}
                                         </div>
+
                                     </div>
                                 </div>
                             </div>
                         ))}
                     </div>
                 )}
+
             </div>
         );
     };
 
-    const renderImagenProducto = () => {
-        return (
-            <div>
-                <Form.Label>Imagen del producto</Form.Label>
 
-                <div
-                    className="border rounded p-4 text-center"
-                    style={{ cursor: "pointer" }}
-                >
-                    <p className="mb-2">
-                        Arrastra una imagen aquí
-                    </p>
 
-                    <p className="text-muted mb-3">
-                        o selecciona un archivo
-                    </p>
-
-                    <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => {
-                            const archivo = e.target.files?.[0] ?? null;
-                            setImagenProducto(archivo);
-                        }}
-                    />
-
-                    {imagenProducto && (
-                        <p className="mt-3 mb-0">
-                            Archivo seleccionado: {imagenProducto.name}
-                        </p>
-                    )}
-                </div>
-            </div>
-        );
-    };
-
-    const productoPreview: ProductoPreview = {
-        categoria: categorias.find(
-            (categoria) => categoria.id === categoriaSeleccionada
-        )?.nombre ?? "",
-
-        tipoProducto: tiposProductos.find(
-            (tipo) => tipo.id === tipoProductoSeleccionado
-        )?.nombre ?? "",
-
-        nombre: nombreProducto,
-        descripcion: descripcionProducto,
-        precio: precioProducto,
-        stock: stockProducto,
-
-        atributos: valoresSeleccionados.map((seleccion) => ({
-            nombre: atributos.find(
-                (atributo) => atributo.id === seleccion.tipo_producto_atributo_id
-            )?.nombre ?? "",
-
-            valor: valores.find(
-                (valor) => valor.id === seleccion.tipo_producto_atributo_valor_id
-            )?.valor ?? ""
-        })),
-
-        imagen: imagenProducto
-    };
 
     useEffect(() => {
-
         cargarCatalogos();
-
+        cargarDashboard();
     }, []);
-
-
 
     return (
         <div className="container py-4">
             {renderHeader()}
-            {renderFormulario()}
+            {renderEstadisticasDashboard()}
+            {/* {renderProductosCarrusel()} */}
+            {renderCategorias()}
+
+            <CrearVarianteModal
+                show={mostrarModalVariante}
+                onClose={() => setMostrarModalVariante(false)}
+                onConfirm={crearVariante}
+                precio={precioProducto}
+                setPrecio={setPrecioProducto}
+                stock={stockProducto}
+                setStock={setStockProducto}
+                atributos={atributos}
+                valores={valores}
+                valoresSeleccionados={valoresSeleccionados}
+                onSeleccionarValor={(atributoId, valorId) => {
+                    setValoresSeleccionados((anteriores) => [
+                        ...anteriores.filter(
+                            (item) => item.tipo_producto_atributo_id !== atributoId
+                        ),
+                        {
+                            tipo_producto_atributo_id: atributoId,
+                            tipo_producto_atributo_valor_id: valorId
+                        }
+                    ]);
+                }}
+                imagenes={imagenesProducto}
+                setImagenes={setImagenesProducto}
+            />
 
             <CrearProductoModal
                 show={mostrarModal}
                 onClose={() => setMostrarModal(false)}
-                producto={productoPreview}
                 onConfirm={crearProducto}
+                nombre={nombreProducto}
+                descripcion={descripcionProducto}
+                setNombre={setNombreProducto}
+                setDescripcion={setDescripcionProducto}
             />
         </div>
     );

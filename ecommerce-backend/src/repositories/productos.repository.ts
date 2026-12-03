@@ -3,7 +3,14 @@ import { CrearProductoDTO } from "../dto/producto.dto.js";
 
 export const obtenerProductos = async () => {
     const result = await pool.query(`
-        SELECT id, tipo_producto_id, nombre, descripcion
+        SELECT
+            id,
+            tipo_producto_id,
+            nombre,
+            descripcion,
+            activo,
+            fecha_creacion,
+            fecha_actualizacion
         FROM productos
         ORDER BY nombre
     `);

@@ -115,7 +115,7 @@ const Navbar: React.FC = () => {
                 </NavDropdown.Item>
 
                  <NavDropdown.Item as={Link} to="/gestionproductos">
-                  PRODCUTOS
+                  PRODUCTOS
                 </NavDropdown.Item>
 
                 <NavDropdown.Item as={Link} to="/gestioninventario">

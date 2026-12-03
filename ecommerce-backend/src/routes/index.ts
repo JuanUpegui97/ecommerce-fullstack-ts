@@ -9,6 +9,8 @@ import varianteRoutes from "./variante.routes.js";
 import varianteImagenes from "./variante_imagen.routes.js";
 import varianteCaracteristicaRoutes from "./variante_caracteristica.routes.js";
 import tipoProductosRoutes from "./tipo_productos.routes.js";
+import dashboardRoutes from "./dashboard.routes.js";
+
 
 import { authMiddleware } from "../middlewares/auth.middleware.js";
 
@@ -38,5 +40,7 @@ router.use(varianteCaracteristicaRoutes);
 router.use(varianteImagenes);
 
 router.use(tipoProductosRoutes);
+
+router.use(dashboardRoutes);
 
 export default router;

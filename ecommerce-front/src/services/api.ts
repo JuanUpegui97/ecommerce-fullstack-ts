@@ -1,10 +1,11 @@
 import axios from 'axios';
 import type { LoginCredentials, LoginResponse } from '../types/auth.types';
 import type { Categoria, CategoriaCrear } from './categoria';
-import type { ProductoDTO, TipoProductoCrear, TiposProductos } from './tipos_productos';
+import type { CrearProductoDTO, ProductoDTO, TipoProductoCrear, TiposProductos } from './tipos_productos';
 import type { TipoProductoAtributo } from './tipo_producto_atributo';
 import type { TipoProductoAtributoValor } from './tipo_producto_atributo_valor';
-import type { VarianteDTO } from './variantes';
+import type { CrearVarianteDTO, VarianteDTO } from './variantes';
+import type { EstadisticasDashboard, ProductoDashboard } from './dashboard';
 
 
 
@@ -12,9 +13,7 @@ const API_URL = 'http://localhost:3000/api';
 
 const api = axios.create({
     baseURL: API_URL,
-    headers: {
-        'Content-Type': 'application/json'
-    }
+   
 
 });
 
@@ -46,7 +45,9 @@ export const gestionProductos = {
 
     getAll: () => api.get('/productos'),
 
-    getByTipoProducto: (tipoProductoId: number) => api.get<ProductoDTO[]>(`/productos/tipo/${tipoProductoId}`) 
+    getByTipoProducto: (tipoProductoId: number) => api.get<ProductoDTO[]>(`/productos/tipo/${tipoProductoId}`),
+
+    create: (data: CrearProductoDTO) => api.post<ProductoDTO>('/productos', data)
 };
 
 // Sercicio para Categorias
@@ -55,19 +56,19 @@ export const gestionCategorias = {
 
     getAll: () => api.get<Categoria[]>("/categoria"),
 
-    create: (data: CategoriaCrear) => api.post("/categoria" , data)
+    create: (data: CategoriaCrear) => api.post("/categoria", data)
 
 }
 
 // Sercicio para Tipos de Prodcutos
 
-export const gestionTiposProductos  = {
+export const gestionTiposProductos = {
 
     getAll: () => api.get<TiposProductos[]>("/tipos-producto"),
 
-    create: (data: TipoProductoCrear) => api.post("/tipos-producto" , data),
+    create: (data: TipoProductoCrear) => api.post("/tipos-producto", data),
 
-    getByCategoria: (categoriaId: number) => api.get (`/tipos-producto/categoria/${categoriaId}`)
+    getByCategoria: (categoriaId: number) => api.get(`/tipos-producto/categoria/${categoriaId}`)
 
 
 }
@@ -104,8 +105,34 @@ export const gestionTipoProductoAtributoValores = {
 
 export const gestionVariantes = {
 
-    getByProducto: (productoId: number) => api.get<VarianteDTO[]>(`/productos/${productoId}/variantes`)
+    getByProducto: (productoId: number) => api.get<VarianteDTO[]>(`/productos/${productoId}/variantes`),
 
+    create: (productoId: number, data: CrearVarianteDTO) => api.post<VarianteDTO>(`/productos/${productoId}/variantes`, data),
+
+    subirImagenes: (varianteId: number, images: File[]) => {
+        const formData = new FormData();
+
+        images.forEach((image) => {
+            formData.append("imagen", image);
+        });
+
+        console.log("FormData creado:", formData);
+        console.log("Archivos dentro de FormData:", formData.getAll("imagen"));
+
+        return api.post(
+            `/variantes/${varianteId}/imagenes`,
+            formData
+        );
+    }
+
+};
+
+// servicio para dashboard
+
+export const gestionDashboard = {
+    getEstadisticas: () => api.get<EstadisticasDashboard>("/dashboard/estadisticas"),
+
+    getProductosAleatorios: () => api.get<ProductoDashboard[]>("/dashboard/productos-aleatorios")
 };
 
 export default api;

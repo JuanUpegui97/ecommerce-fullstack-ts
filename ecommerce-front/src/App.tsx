@@ -11,7 +11,6 @@ import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import GestionCategoriasPage from './pages/admin/GestionCategoriasPage';
 import GestionTiposProductosPage from './pages/admin/GestionTiposProductosPage';
-import GestionAtributosProductosPage from './pages/admin/GestionProductosAtributosPage';
 import GestionProductosAtributosPage from './pages/admin/GestionProductosAtributosPage';
 import GestionProductosPage from './pages/admin/GestionProductosPage';
 
