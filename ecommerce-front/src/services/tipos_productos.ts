@@ -15,10 +15,20 @@ export interface ProductoDTO {
     tipo_producto_id: number;
     nombre: string;
     descripcion: string | null;
+    activo: boolean;
+    fecha_creacion: string;
+    fecha_actualizacion: string;
+
 }
 
 export interface CrearProductoDTO {
     tipo_producto_id: number;
     nombre: string;
     descripcion: string | null;
+}
+
+export interface ProductoFormularioDTO {
+    nombre: string;
+    descripcion: string;
+    activo: boolean;
 }

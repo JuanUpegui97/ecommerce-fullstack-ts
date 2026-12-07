@@ -1,5 +1,5 @@
 import pool from "../config/database.js";
-import { CrearProductoDTO } from "../dto/producto.dto.js";
+import { ActualizarProductoDTO, CrearProductoDTO } from "../dto/producto.dto.js";
 
 export const obtenerProductos = async () => {
     const result = await pool.query(`
@@ -36,10 +36,32 @@ export const crearProducto = async (data: CrearProductoDTO) => {
     return result.rows[0];
 };
 
+export const actualizarProducto = async (id: number, data: ActualizarProductoDTO) => {
+    const result = await pool.query(
+        `
+        UPDATE productos
+        SET
+            nombre = $1,
+            descripcion = $2,
+            activo = $3
+        WHERE id = $4
+        RETURNING *
+        `,
+        [
+            data.nombre,
+            data.descripcion,
+            data.activo,
+            id
+        ]
+    );
+
+    return result.rows[0];
+};
+
 export const obtenerProductosPorTipo = async (tipoProductoId: number) => {
     const result = await pool.query(
         `
-        SELECT id, tipo_producto_id, nombre, descripcion
+        SELECT id, tipo_producto_id, nombre, descripcion, activo, fecha_creacion, fecha_actualizacion
         FROM productos
         WHERE tipo_producto_id = $1
         ORDER BY nombre

@@ -1,38 +1,72 @@
 import React, { useEffect, useState } from 'react';
 import { gestionCategorias, gestionDashboard, gestionProductos, gestionTipoProductoAtributos, gestionTipoProductoAtributoValores, gestionTiposProductos, gestionVariantes } from '../../services/api';
 import type { Categoria } from '../../services/categoria';
-import type { ProductoDTO, TiposProductos } from '../../services/tipos_productos';
+import type { ProductoDTO, ProductoFormularioDTO, TiposProductos } from '../../services/tipos_productos';
 import type { TipoProductoAtributo } from '../../services/tipo_producto_atributo';
 import type { TipoProductoAtributoValor, ValoresAtributosSeleccionados } from '../../services/tipo_producto_atributo_valor';
 import type { CrearVarianteDTO, VarianteDTO } from '../../services/variantes';
 import CrearVarianteModal from '../../components/admin/categorias/CrearVarianteModal';
-import CrearProductoModal from '../../components/admin/categorias/CrearProductoModal';
+import CrearProductoModal from '../../components/admin/categorias/ProductoModal';
 import type { EstadisticasDashboard, ProductoDashboard } from '../../services/dashboard';
+import { Card, Dropdown } from 'react-bootstrap';
+import ProductoModal from '../../components/admin/categorias/ProductoModal';
 
 
 const GestionProductosPage = () => {
+
+    // CATÁLOGOS
 
     const [categorias, setCategorias] = useState<Categoria[]>([]);
     const [tiposProductos, setTiposProductos] = useState<TiposProductos[]>([]);
     const [atributos, setAtributos] = useState<TipoProductoAtributo[]>([]);
     const [valores, setValores] = useState<TipoProductoAtributoValor[]>([]);
     const [productos, setProductos] = useState<ProductoDTO[]>([]);
-    const [valoresSeleccionados, setValoresSeleccionados] = useState<ValoresAtributosSeleccionados[]>([]);
-    const [loading, setLoading] = useState(false);
+    const [variantes, setVariantes] = useState<VarianteDTO[]>([]);
+
+
+    // ELEMENTOS SELECCIONADOS
+
     const [categoriaSeleccionada, setCategoriaSeleccionada] = useState<number>(0);
     const [tipoProductoSeleccionado, setTipoProductoSeleccionado] = useState<number>(0);
     const [productoSeleccionado, setProductoSeleccionado] = useState<ProductoDTO | null>(null);
-    const [variantes, setVariantes] = useState<VarianteDTO[]>([]);
-    const [nombreProducto, setNombreProducto] = useState("");
-    const [descripcionProducto, setDescripcionProducto] = useState("");
+    const [valoresSeleccionados, setValoresSeleccionados] = useState<ValoresAtributosSeleccionados[]>([]);
+
+
+    // FORMULARIO DE CREACIÓN
+
+    // Producto
+    const [productoFormulario, setProductoFormulario] = useState<ProductoFormularioDTO>({
+        nombre: "",
+        descripcion: "",
+        activo: true
+    });
+
+    // Variante
     const [precioProducto, setPrecioProducto] = useState(0);
     const [stockProducto, setStockProducto] = useState(0);
-
     const [imagenesProducto, setImagenesProducto] = useState<File[]>([]);
-    const [mostrarModal, setMostrarModal] = useState(false);
+
+
+    // MODALES
+
+    // Crear
     const [mostrarModalVariante, setMostrarModalVariante] = useState(false);
+    const [mostrarModalProducto, setMostrarModalProducto] = useState(false);
+
+    // Editar producto
+    const [productoEditar, setProductoEditar] = useState<ProductoDTO | null>(null);
+    const [modoModalProducto, setModoModalProducto] = useState<"crear" | "editar">("crear");
+
+
+    // DASHBOARD
+
     const [estadisticas, setEstadisticas] = useState<EstadisticasDashboard | null>(null);
     const [productosAleatorios, setProductosAleatorios] = useState<ProductoDashboard[]>([]);
+
+
+    // ESTADOS DE CARGA
+
+    const [loading, setLoading] = useState(false);
     const [cargandoDashboard, setCargandoDashboard] = useState(false);
 
 
@@ -152,23 +186,53 @@ const GestionProductosPage = () => {
     const crearProducto = async () => {
         try {
             await gestionProductos.create({
-                nombre: nombreProducto,
-                descripcion: descripcionProducto,
+                nombre: productoFormulario.nombre,
+                descripcion: productoFormulario.descripcion,
                 tipo_producto_id: tipoProductoSeleccionado
             });
 
-            setNombreProducto("");
-            setDescripcionProducto("");
-            setMostrarModal(false);
+            setProductoFormulario({
+                nombre: "",
+                descripcion: "",
+                activo: true
+            });
+
+            setMostrarModalProducto(false);
 
             if (tipoProductoSeleccionado) {
                 cargarProductos(tipoProductoSeleccionado);
             }
-
         } catch (error) {
             console.error("Error al crear el producto:", error);
         }
     };
+
+    const editarProducto = async () => {
+        if (!productoEditar) return;
+
+        try {
+            await gestionProductos.update(productoEditar.id, {
+                nombre: productoFormulario.nombre,
+                descripcion: productoFormulario.descripcion,
+                activo: productoFormulario.activo
+            });
+
+            setProductoFormulario({
+                nombre: "",
+                descripcion: "",
+                activo: true
+            });
+
+            setProductoEditar(null);
+            setMostrarModalProducto(false);
+
+            if (tipoProductoSeleccionado) {
+                cargarProductos(tipoProductoSeleccionado);
+            }
+        } catch (error) {
+            console.error("Error al editar el producto:", error);
+        }
+    }
 
     const crearVariante = async () => {
         try {
@@ -445,7 +509,16 @@ const GestionProductosPage = () => {
                     <button
                         type="button"
                         className="btn btn-primary"
-                        onClick={() => setMostrarModal(true)}
+                        onClick={() => {
+                            setModoModalProducto("crear");
+                            setProductoEditar(null);
+                            setProductoFormulario({
+                                nombre: "",
+                                descripcion: "",
+                                activo: true
+                            });
+                            setMostrarModalProducto(true);
+                        }}
                     >
                         + Crear producto
                     </button>
@@ -464,8 +537,9 @@ const GestionProductosPage = () => {
                     <div className="row">
                         {productos.map((producto) => (
                             <div key={producto.id} className="col-md-4 col-lg-3 mb-3">
-                                <div
-                                    className={`card h-100 ${productoSeleccionado?.id === producto.id
+
+                                <Card
+                                    className={`h-100 ${productoSeleccionado?.id === producto.id
                                         ? "border-primary shadow"
                                         : "border-0 shadow-sm"
                                         }`}
@@ -476,22 +550,72 @@ const GestionProductosPage = () => {
                                         cargarVariantes(producto.id);
                                     }}
                                 >
-                                    <div className="card-body">
-                                        <h6 className="card-title">
-                                            {producto.nombre}
-                                        </h6>
+
+                                    <Card.Body>
+
+                                        <div className="d-flex justify-content-between align-items-start">
+
+                                            <h6 className="card-title">
+                                                {producto.nombre}
+                                            </h6>
+
+                                            <Dropdown
+                                                onClick={(e) => e.stopPropagation()}
+                                            >
+                                                <Dropdown.Toggle
+                                                    variant="light"
+                                                    size="sm"
+                                                >
+                                                    ⋮
+                                                </Dropdown.Toggle>
+
+                                                <Dropdown.Menu align="end">
+
+                                                    <Dropdown.Item
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+
+                                                            setProductoEditar(producto);
+
+                                                            setProductoFormulario({
+                                                                nombre: producto.nombre,
+                                                                descripcion: producto.descripcion ?? "",
+                                                                activo: producto.activo
+                                                            });
+
+                                                            setModoModalProducto("editar");
+                                                            setMostrarModalProducto(true);
+                                                        }}
+                                                    >
+                                                        Editar producto
+                                                    </Dropdown.Item>
+
+                                                </Dropdown.Menu>
+                                            </Dropdown>
+
+                                        </div>
 
                                         <p className="text-muted small mb-2">
                                             {producto.descripcion || "Sin descripción"}
                                         </p>
 
-                                        {productoSeleccionado?.id === producto.id && (
-                                            <span className="badge bg-primary">
-                                                Seleccionado
+
+                                        {producto.activo ? (
+                                            <span className="badge bg-success">
+                                                Activo
+                                            </span>
+                                        ) : (
+                                            <span className="badge bg-danger">
+                                                Inactivo
                                             </span>
                                         )}
-                                    </div>
-                                </div>
+
+
+                                    </Card.Body>
+
+
+                                </Card>
+
                             </div>
                         ))}
                     </div>
@@ -618,9 +742,6 @@ const GestionProductosPage = () => {
         );
     };
 
-
-
-
     useEffect(() => {
         cargarCatalogos();
         cargarDashboard();
@@ -659,15 +780,15 @@ const GestionProductosPage = () => {
                 setImagenes={setImagenesProducto}
             />
 
-            <CrearProductoModal
-                show={mostrarModal}
-                onClose={() => setMostrarModal(false)}
-                onConfirm={crearProducto}
-                nombre={nombreProducto}
-                descripcion={descripcionProducto}
-                setNombre={setNombreProducto}
-                setDescripcion={setDescripcionProducto}
+            <ProductoModal
+                show={mostrarModalProducto}
+                modo={modoModalProducto}
+                onClose={() => setMostrarModalProducto(false)}
+                onConfirm={modoModalProducto === "crear" ? crearProducto : editarProducto}
+                producto={productoFormulario}
+                setProducto={setProductoFormulario}
             />
+
         </div>
     );
 };

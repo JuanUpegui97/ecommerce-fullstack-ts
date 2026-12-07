@@ -1,7 +1,7 @@
 import axios from 'axios';
 import type { LoginCredentials, LoginResponse } from '../types/auth.types';
 import type { Categoria, CategoriaCrear } from './categoria';
-import type { CrearProductoDTO, ProductoDTO, TipoProductoCrear, TiposProductos } from './tipos_productos';
+import type { CrearProductoDTO, ProductoDTO, ProductoFormularioDTO, TipoProductoCrear, TiposProductos } from './tipos_productos';
 import type { TipoProductoAtributo } from './tipo_producto_atributo';
 import type { TipoProductoAtributoValor } from './tipo_producto_atributo_valor';
 import type { CrearVarianteDTO, VarianteDTO } from './variantes';
@@ -46,6 +46,8 @@ export const gestionProductos = {
     getAll: () => api.get('/productos'),
 
     getByTipoProducto: (tipoProductoId: number) => api.get<ProductoDTO[]>(`/productos/tipo/${tipoProductoId}`),
+
+    update: (id: number, data: ProductoFormularioDTO) => api.put<ProductoDTO>(`/productos/${id}`, data),
 
     create: (data: CrearProductoDTO) => api.post<ProductoDTO>('/productos', data)
 };
