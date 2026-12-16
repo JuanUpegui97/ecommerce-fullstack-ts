@@ -1,9 +1,10 @@
 import {
     obtenerVariantesPorProducto,
-    crearVariante
+    crearVariante,
+    actualizarVariante
 } from "../repositories/variantes.repository.js";
 
-import { CrearVarianteDTO } from "../dto/variante.dto.js";
+import { ActualizarVarianteDTO, CrearVarianteDTO } from "../dto/variante.dto.js";
 
 export const obtenerVariantesPorProductoService = async (
     productoId: number
@@ -16,4 +17,11 @@ export const crearVarianteService = async (
     data: CrearVarianteDTO
 ) => {
     return await crearVariante(productoId, data);
+};
+
+export const actualizarVarianteService = async (
+    varianteId: number,
+    data: ActualizarVarianteDTO
+) => {
+    return await actualizarVariante(varianteId, data);
 };

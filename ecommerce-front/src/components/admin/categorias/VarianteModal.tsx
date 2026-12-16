@@ -1,37 +1,40 @@
 
 import { Button, Modal, Form } from "react-bootstrap";
+import type { VarianteFormularioDTO, VarianteImagenDTO } from "../../../services/variantes";
 
-interface CrearVarianteModalProps {
+interface VarianteModalProps {
     show: boolean;
+    modo: "crear" | "editar";
     onClose: () => void;
     onConfirm: () => void;
-    precio: number;
-    stock: number;
+    variante: VarianteFormularioDTO;
+    setVariante: (variante: VarianteFormularioDTO) => void;
     atributos: any[];
     valores: any[];
     valoresSeleccionados: any[];
     onSeleccionarValor: (atributoId: number, valorId: number) => void;
     imagenes: File[];
-    setPrecio: (valor: number) => void;
-    setStock: (valor: number) => void;
     setImagenes: (archivos: File[]) => void;
+    imagenesExistentes: VarianteImagenDTO[];
+    setImagenesExistentes: (imagenes: VarianteImagenDTO[]) => void;
 }
 
-const CrearVarianteModal = ({
+const VarianteModal = ({
     show,
+    modo,
     onClose,
     onConfirm,
-    precio,
-    stock,
+    variante,
+    setVariante,
     atributos,
     valores,
     valoresSeleccionados,
     onSeleccionarValor,
     imagenes,
-    setPrecio,
-    setStock,
-    setImagenes
-}: CrearVarianteModalProps) => {
+    setImagenes,
+    imagenesExistentes,
+    setImagenesExistentes
+}: VarianteModalProps) => {
 
     const agregarImagenes = (archivos: FileList | null) => {
         if (!archivos) return;
@@ -46,10 +49,16 @@ const CrearVarianteModal = ({
         setImagenes(imagenes.filter((_, i) => i !== index));
     };
 
+    const eliminarImagenExistente = (index: number) => {
+        setImagenesExistentes(imagenesExistentes.filter((_, i) => i !== index));
+    };
+
     return (
         <Modal show={show} onHide={onClose} centered size="lg">
             <Modal.Header closeButton>
-                <Modal.Title>Agregar variante</Modal.Title>
+                <Modal.Title>
+                    {modo === "crear" ? "Agregar variante" : "Editar variante"}
+                </Modal.Title>
             </Modal.Header>
 
             <Modal.Body>
@@ -62,8 +71,13 @@ const CrearVarianteModal = ({
                                     type="number"
                                     min="0"
                                     step="0.01"
-                                    value={precio}
-                                    onChange={(e) => setPrecio(Number(e.target.value))}
+                                    value={variante.precio}
+                                    onChange={(e) =>
+                                        setVariante({
+                                            ...variante,
+                                            precio: Number(e.target.value)
+                                        })
+                                    }
                                 />
                             </Form.Group>
                         </div>
@@ -74,12 +88,34 @@ const CrearVarianteModal = ({
                                 <Form.Control
                                     type="number"
                                     min="0"
-                                    value={stock}
-                                    onChange={(e) => setStock(Number(e.target.value))}
+                                    value={variante.stock}
+                                    onChange={(e) =>
+                                        setVariante({
+                                            ...variante,
+                                            stock: Number(e.target.value)
+                                        })
+                                    }
                                 />
                             </Form.Group>
                         </div>
                     </div>
+
+                    <Form.Group className="mb-3">
+                        <Form.Check
+                        
+                            type="switch"
+                            label="Variante activa"
+                            checked={variante.activo}
+                            onChange={(e) =>
+                                setVariante({
+                                    ...variante,
+                                    activo: e.target.checked
+                                })
+                            }
+                        />
+                    </Form.Group>
+
+                    <hr />
 
                     <h6 className="mb-3">Características</h6>
 
@@ -92,7 +128,8 @@ const CrearVarianteModal = ({
                                     <Form.Select
                                         value={
                                             valoresSeleccionados.find(
-                                                (item) => item.tipo_producto_atributo_id === atributo.id
+                                                (item) =>
+                                                    item.tipo_producto_atributo_id === atributo.id
                                             )?.tipo_producto_atributo_valor_id ?? ""
                                         }
                                         onChange={(e) =>
@@ -126,6 +163,37 @@ const CrearVarianteModal = ({
 
                     <Form.Group className="mb-3">
                         <Form.Label>Imágenes de la variante</Form.Label>
+
+                        {imagenesExistentes.length > 0 && (
+                            <div className="mb-3">
+
+
+                                <div className="d-flex flex-wrap gap-3">
+                                    {imagenesExistentes.map((imagen, index) => (
+                                        <div key={imagen.id} className="position-relative">
+                                            <img
+                                                src={imagen.url}
+                                                alt={`Imagen existente ${index + 1}`}
+                                                style={{
+                                                    width: "80px",
+                                                    height: "80px",
+                                                    objectFit: "cover"
+                                                }}
+                                            />
+
+                                            <Button
+                                                variant="outline-danger"
+                                                size="sm"
+                                                onClick={() => eliminarImagenExistente(index)}
+                                            >
+                                                -
+                                            </Button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
 
                         <Form.Control
                             type="file"
@@ -171,7 +239,7 @@ const CrearVarianteModal = ({
                                                 size="sm"
                                                 onClick={() => eliminarImagen(index)}
                                             >
-                                                Eliminar
+                                                -
                                             </Button>
                                         </div>
                                     ))}
@@ -188,11 +256,11 @@ const CrearVarianteModal = ({
                 </Button>
 
                 <Button variant="primary" onClick={onConfirm}>
-                    Crear variante
+                    {modo === "crear" ? "Crear variante" : "Guardar cambios"}
                 </Button>
             </Modal.Footer>
         </Modal>
     );
 };
 
-export default CrearVarianteModal;
+export default VarianteModal;

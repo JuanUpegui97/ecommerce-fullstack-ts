@@ -1,15 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { gestionCategorias, gestionDashboard, gestionProductos, gestionTipoProductoAtributos, gestionTipoProductoAtributoValores, gestionTiposProductos, gestionVariantes } from '../../services/api';
 import type { Categoria } from '../../services/categoria';
 import type { ProductoDTO, ProductoFormularioDTO, TiposProductos } from '../../services/tipos_productos';
 import type { TipoProductoAtributo } from '../../services/tipo_producto_atributo';
 import type { TipoProductoAtributoValor, ValoresAtributosSeleccionados } from '../../services/tipo_producto_atributo_valor';
-import type { CrearVarianteDTO, VarianteDTO } from '../../services/variantes';
-import CrearVarianteModal from '../../components/admin/categorias/CrearVarianteModal';
-import CrearProductoModal from '../../components/admin/categorias/ProductoModal';
+import type { CrearVarianteDTO, VarianteDTO, VarianteFormularioDTO, VarianteImagenDTO } from '../../services/variantes';
 import type { EstadisticasDashboard, ProductoDashboard } from '../../services/dashboard';
 import { Card, Dropdown } from 'react-bootstrap';
 import ProductoModal from '../../components/admin/categorias/ProductoModal';
+import VarianteModal from '../../components/admin/categorias/VarianteModal';
 
 
 const GestionProductosPage = () => {
@@ -32,7 +31,7 @@ const GestionProductosPage = () => {
     const [valoresSeleccionados, setValoresSeleccionados] = useState<ValoresAtributosSeleccionados[]>([]);
 
 
-    // FORMULARIO DE CREACIÓN
+    // FORMULARIOS
 
     // Producto
     const [productoFormulario, setProductoFormulario] = useState<ProductoFormularioDTO>({
@@ -42,20 +41,37 @@ const GestionProductosPage = () => {
     });
 
     // Variante
-    const [precioProducto, setPrecioProducto] = useState(0);
-    const [stockProducto, setStockProducto] = useState(0);
-    const [imagenesProducto, setImagenesProducto] = useState<File[]>([]);
+    const [varianteFormulario, setVarianteFormulario] = useState<VarianteFormularioDTO>({
+        stock: 0,
+        precio: 0,
+        activo: true
+    });
 
+    // IMÁGENES DE LA VARIANTE
+
+    const [imagenesExistentes, setImagenesExistentes] = useState<VarianteImagenDTO[]>([]);
 
     // MODALES
 
-    // Crear
     const [mostrarModalVariante, setMostrarModalVariante] = useState(false);
     const [mostrarModalProducto, setMostrarModalProducto] = useState(false);
 
-    // Editar producto
+
+    // PRODUCTO: CREACIÓN Y EDICIÓN
+
     const [productoEditar, setProductoEditar] = useState<ProductoDTO | null>(null);
     const [modoModalProducto, setModoModalProducto] = useState<"crear" | "editar">("crear");
+
+
+    // VARIANTE: CREACIÓN Y EDICIÓN
+
+    const [varianteEditar, setVarianteEditar] = useState<VarianteDTO | null>(null);
+    const [modoModalVariante, setModoModalVariante] = useState<"crear" | "editar">("crear");
+
+
+    // IMÁGENES
+
+    const [imagenesProducto, setImagenesProducto] = useState<File[]>([]);
 
 
     // DASHBOARD
@@ -158,6 +174,8 @@ const GestionProductosPage = () => {
 
             setVariantes(respuesta.data);
 
+            console.log("Variantes cargadas:", respuesta.data);
+
         } catch (error) {
 
             console.error("Error al cargar variantes:", error);
@@ -191,17 +209,12 @@ const GestionProductosPage = () => {
                 tipo_producto_id: tipoProductoSeleccionado
             });
 
-            setProductoFormulario({
-                nombre: "",
-                descripcion: "",
-                activo: true
-            });
-
-            setMostrarModalProducto(false);
-
             if (tipoProductoSeleccionado) {
-                cargarProductos(tipoProductoSeleccionado);
+                await cargarProductos(tipoProductoSeleccionado);
             }
+
+            cerrarModalProducto();
+
         } catch (error) {
             console.error("Error al crear el producto:", error);
         }
@@ -217,30 +230,36 @@ const GestionProductosPage = () => {
                 activo: productoFormulario.activo
             });
 
-            setProductoFormulario({
-                nombre: "",
-                descripcion: "",
-                activo: true
-            });
-
-            setProductoEditar(null);
-            setMostrarModalProducto(false);
-
             if (tipoProductoSeleccionado) {
-                cargarProductos(tipoProductoSeleccionado);
+                await cargarProductos(tipoProductoSeleccionado);
             }
+
+            cerrarModalProducto();
+
         } catch (error) {
             console.error("Error al editar el producto:", error);
         }
-    }
+    };
+
+    const cerrarModalProducto = () => {
+        setProductoFormulario({
+            nombre: "",
+            descripcion: "",
+            activo: true
+        });
+
+        setProductoEditar(null);
+        setMostrarModalProducto(false);
+    };
 
     const crearVariante = async () => {
         try {
             if (!productoSeleccionado) return;
 
             const data: CrearVarianteDTO = {
-                stock: stockProducto,
-                precio: precioProducto,
+                stock: varianteFormulario.stock,
+                precio: varianteFormulario.precio,
+                activo: varianteFormulario.activo,
                 caracteristicas: valoresSeleccionados.map((item) => ({
                     tipo_producto_atributo_valor_id:
                         item.tipo_producto_atributo_valor_id
@@ -254,8 +273,6 @@ const GestionProductosPage = () => {
 
             const varianteId = respuesta.data.id;
 
-            console.log("imagenesProducto", imagenesProducto);
-
             if (imagenesProducto.length > 0) {
                 await gestionVariantes.subirImagenes(
                     varianteId,
@@ -263,17 +280,82 @@ const GestionProductosPage = () => {
                 );
             }
 
-            setStockProducto(0);
-            setPrecioProducto(0);
-            setValoresSeleccionados([]);
-            setImagenesProducto([]);
-            setMostrarModalVariante(false);
+            await cargarVariantes(productoSeleccionado.id);
 
-            cargarVariantes(productoSeleccionado.id);
+            cerrarModalVariante();
 
         } catch (error) {
             console.error("Error al crear la variante:", error);
         }
+    };
+
+    const editarVariante = async () => {
+        if (!varianteEditar || !productoSeleccionado) return;
+
+        try {
+            // Identificar imágenes eliminadas
+            const imagenesEliminar = varianteEditar.imagenes.filter(
+                (imagenOriginal) =>
+                    !imagenesExistentes.some(
+                        (imagenActual) => imagenActual.id === imagenOriginal.id
+                    )
+            );
+
+            console.log("Imágenes a eliminar:", imagenesEliminar);
+
+            // Eliminar imágenes existentes
+            for (const imagen of imagenesEliminar) {
+                await gestionVariantes.eliminarImagen(
+                    varianteEditar.id,
+                    imagen.id,
+                    imagen.public_id
+                );
+            }
+
+            console.log("Activo:", varianteFormulario.activo);
+            console.log("Formulario:", varianteFormulario);
+
+            // Actualizar datos de la variante
+            await gestionVariantes.update(varianteEditar.id, {
+                stock: varianteFormulario.stock,
+                precio: varianteFormulario.precio,
+                activo: varianteFormulario.activo,
+                caracteristicas: valoresSeleccionados.map((item) => ({
+                    tipo_producto_atributo_valor_id:
+                        item.tipo_producto_atributo_valor_id
+                }))
+            });
+
+            // Subir imágenes nuevas
+            if (imagenesProducto.length > 0) {
+                await gestionVariantes.subirImagenes(
+                    varianteEditar.id,
+                    imagenesProducto
+                );
+            }
+
+            await cargarVariantes(productoSeleccionado.id);
+
+            cerrarModalVariante();
+
+        } catch (error) {
+            console.error("Error al editar la variante:", error);
+        }
+    };
+
+    const cerrarModalVariante = () => {
+        setVarianteFormulario({
+            stock: 0,
+            precio: 0,
+            activo: true
+        });
+
+        setValoresSeleccionados([]);
+        setImagenesProducto([]);
+        setImagenesExistentes([]);
+        setVarianteEditar(null);
+        setModoModalVariante("crear");
+        setMostrarModalVariante(false);
     };
 
     const renderHeader = () => {
@@ -493,7 +575,6 @@ const GestionProductosPage = () => {
         );
     };
 
-
     const renderProductos = () => {
         return (
             <div className="mt-4">
@@ -631,8 +712,6 @@ const GestionProductosPage = () => {
         );
     };
 
-
-
     const renderVariantes = () => {
         return (
             <div className="mt-4">
@@ -666,16 +745,81 @@ const GestionProductosPage = () => {
                     <div className="row">
                         {variantes.map((variante) => (
                             <div key={variante.id} className="col-md-6 col-lg-4 mb-3">
-                                <div className="card h-100 shadow-sm border-0">
-
+                                <Card>
                                     <div className="card-body">
 
+                                        {/* Encabezado y opciones */}
+                                        <div className="d-flex justify-content-between align-items-center mb-3">
+                                            <h6 className="mb-0">
+                                                SKU: {variante.sku}
+                                            </h6>
+
+                                            <Dropdown align="end">
+                                                <Dropdown.Toggle
+                                                    variant="light"
+                                                    size="sm"
+                                                    className="border-0"
+                                                >
+                                                    <i className="bi bi-three-dots-vertical"></i>
+                                                </Dropdown.Toggle>
+
+                                                <Dropdown.Menu>
+                                                    <Dropdown.Item
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+
+                                                            setVarianteEditar(variante);
+
+                                                            setImagenesExistentes(variante.imagenes);
+
+                                                            setVarianteFormulario({
+                                                                stock: variante.stock,
+                                                                precio: Number(variante.precio),
+                                                                activo: variante.activo
+                                                            });
+
+                                                            console.log("Variante a editar:", variante.activo);
+
+                                                            setValoresSeleccionados(
+                                                                variante.caracteristicas.flatMap((caracteristica) => {
+                                                                    const atributo = atributos.find(
+                                                                        (item) => item.nombre === caracteristica.atributo
+                                                                    );
+
+                                                                    if (!atributo) return [];
+
+                                                                    const valor = valores.find(
+                                                                        (item) =>
+                                                                            item.tipo_producto_atributo_id === atributo.id &&
+                                                                            item.valor === caracteristica.valor
+                                                                    );
+
+                                                                    if (!valor) return [];
+
+                                                                    return [{
+                                                                        tipo_producto_atributo_id: atributo.id,
+                                                                        tipo_producto_atributo_valor_id: valor.id
+                                                                    }];
+                                                                })
+                                                            );
+
+                                                            setModoModalVariante("editar");
+                                                            setMostrarModalVariante(true);
+                                                        }}
+                                                    >
+                                                        Editar variante
+                                                    </Dropdown.Item>
+                                                </Dropdown.Menu>
+                                            </Dropdown>
+                                        </div>
+
+                                        {/* Imágenes */}
                                         {variante.imagenes?.length > 0 ? (
                                             <div className="d-flex flex-wrap gap-2 mb-3">
                                                 {variante.imagenes.map((imagen, index) => (
                                                     <img
                                                         key={index}
-                                                        src={imagen}
+                                                        src={imagen.url}
                                                         alt={`Imagen de ${variante.sku}`}
                                                         className="rounded"
                                                         style={{
@@ -694,28 +838,36 @@ const GestionProductosPage = () => {
                                             </div>
                                         )}
 
-                                        <h6 className="mb-3">
-                                            SKU: {variante.sku}
-                                        </h6>
-
+                                        {/* Precio */}
                                         <div className="d-flex justify-content-between mb-2">
                                             <span className="text-muted">Precio</span>
                                             <strong>{variante.precio} €</strong>
                                         </div>
 
+                                        {/* Stock */}
                                         <div className="d-flex justify-content-between align-items-center mb-3">
                                             <span className="text-muted">Stock</span>
 
                                             <div className="text-end">
-                                                <strong className="me-2">{variante.stock}</strong>
+                                                <strong className="me-2">
+                                                    {variante.stock}
+                                                </strong>
 
-                                                {variante.stock > 0 ? (
-                                                    <span className="badge bg-success">Disponible</span>
-                                                ) : (
-                                                    <span className="badge bg-danger">Agotado</span>
-                                                )}
                                             </div>
                                         </div>
+
+                                        {/* Estado */}
+                                        <div className="d-flex justify-content-between mb-3">
+                                            <span className="text-muted">Estado</span>
+
+                                            {variante.activo ? (
+                                                <span className="badge bg-success">Activa</span>
+                                            ) : (
+                                                <span className="badge bg-secondary">Inactiva</span>
+                                            )}
+                                        </div>
+
+                                        {/* Características */}
                                         <div className="border-top pt-3">
                                             <strong className="small">
                                                 Características
@@ -732,7 +884,7 @@ const GestionProductosPage = () => {
                                         </div>
 
                                     </div>
-                                </div>
+                                </Card>
                             </div>
                         ))}
                     </div>
@@ -754,14 +906,13 @@ const GestionProductosPage = () => {
             {/* {renderProductosCarrusel()} */}
             {renderCategorias()}
 
-            <CrearVarianteModal
+            <VarianteModal
                 show={mostrarModalVariante}
-                onClose={() => setMostrarModalVariante(false)}
-                onConfirm={crearVariante}
-                precio={precioProducto}
-                setPrecio={setPrecioProducto}
-                stock={stockProducto}
-                setStock={setStockProducto}
+                modo={modoModalVariante}
+                onClose={() => cerrarModalVariante()}
+                onConfirm={modoModalVariante === "crear" ? crearVariante : editarVariante}
+                variante={varianteFormulario}
+                setVariante={setVarianteFormulario}
                 atributos={atributos}
                 valores={valores}
                 valoresSeleccionados={valoresSeleccionados}
@@ -778,7 +929,10 @@ const GestionProductosPage = () => {
                 }}
                 imagenes={imagenesProducto}
                 setImagenes={setImagenesProducto}
+                setImagenesExistentes={setImagenesExistentes}
+                imagenesExistentes={imagenesExistentes}
             />
+
 
             <ProductoModal
                 show={mostrarModalProducto}

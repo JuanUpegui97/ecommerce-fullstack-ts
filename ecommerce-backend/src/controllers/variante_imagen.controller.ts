@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 
-import { obtenerImagenesPorVarianteService, crearVarianteImagenService, subirImagenCloudinary } from "../services/variante_imagen.service.js";
+import { obtenerImagenesPorVarianteService, crearVarianteImagenService, subirImagenCloudinary, eliminarImagenVarianteService, } from "../services/variante_imagen.service.js";
 
 import { crearVarianteImagenSchema } from "../schemas/variante_imagen.schema.js";
 
@@ -40,19 +40,23 @@ export const crearVarianteImagenController = async (req: Request, res: Response)
         for (const archivo of archivos) {
             console.log("Imagen recibida:", archivo.originalname);
 
+            // 1. Subir imagen a Cloudinary
             const imagenUrl = await subirImagenCloudinary(archivo);
 
+            // 2. Validar URL y public_id
             const data = crearVarianteImagenSchema.safeParse({
-                url: imagenUrl
+                url: imagenUrl.url,
+                public_id: imagenUrl.public_id
             });
 
             if (!data.success) {
                 return res.status(400).json({
-                    mensaje: "URL inválida",
+                    mensaje: "Datos de imagen inválidos",
                     errores: data.error.flatten()
                 });
             }
 
+            // 3. Guardar imagen en PostgreSQL
             const varianteImagen = await crearVarianteImagenService(
                 varianteId,
                 data.data
@@ -71,6 +75,51 @@ export const crearVarianteImagenController = async (req: Request, res: Response)
 
         return res.status(500).json({
             mensaje: "Error al crear imágenes de la variante"
+        });
+    }
+};
+
+
+export const eliminarVarianteImagenController = async (req: Request, res: Response) => {
+    try {        
+
+        const varianteId = Number(req.params.varianteId);
+        const imagenId = Number(req.params.imagenId);
+        const publicId = req.body.public_id;
+
+        if (!Number.isInteger(imagenId) || imagenId <= 0) {
+            return res.status(400).json({
+                mensaje: "El ID de la imagen no es válido"
+            });
+        }
+
+        if (!publicId) {
+            return res.status(400).json({
+                mensaje: "El public_id es requerido"
+            });
+        }
+
+        const resultado = await eliminarImagenVarianteService(
+            varianteId,
+            imagenId,
+            publicId,
+        );
+
+        if (!resultado) {
+            return res.status(404).json({
+                mensaje: "Imagen no encontrada"
+            });
+        }
+
+        return res.status(200).json({
+            mensaje: "Imagen eliminada correctamente"
+        });
+
+    } catch (error) {
+        console.error(error);
+
+        return res.status(500).json({
+            mensaje: "Error al eliminar la imagen de la variante"
         });
     }
 };

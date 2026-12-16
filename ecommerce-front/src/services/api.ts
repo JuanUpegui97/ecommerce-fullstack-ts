@@ -4,7 +4,7 @@ import type { Categoria, CategoriaCrear } from './categoria';
 import type { CrearProductoDTO, ProductoDTO, ProductoFormularioDTO, TipoProductoCrear, TiposProductos } from './tipos_productos';
 import type { TipoProductoAtributo } from './tipo_producto_atributo';
 import type { TipoProductoAtributoValor } from './tipo_producto_atributo_valor';
-import type { CrearVarianteDTO, VarianteDTO } from './variantes';
+import type { ActualizarVarianteDTO, CrearVarianteDTO, VarianteDTO } from './variantes';
 import type { EstadisticasDashboard, ProductoDashboard } from './dashboard';
 
 
@@ -13,7 +13,7 @@ const API_URL = 'http://localhost:3000/api';
 
 const api = axios.create({
     baseURL: API_URL,
-   
+
 
 });
 
@@ -118,14 +118,19 @@ export const gestionVariantes = {
             formData.append("imagen", image);
         });
 
-        console.log("FormData creado:", formData);
-        console.log("Archivos dentro de FormData:", formData.getAll("imagen"));
-
         return api.post(
             `/variantes/${varianteId}/imagenes`,
             formData
         );
-    }
+    },
+
+    update: (varianteId: number, data: ActualizarVarianteDTO) => api.put<VarianteDTO>(`/variantes/${varianteId}`, data),
+
+    eliminarImagen: (varianteId: number, imagenId: number, publicId: string) => api.delete(`/variantes/${varianteId}/imagenes/${imagenId}`, {
+        data: {
+            public_id: publicId
+        }
+    })
 
 };
 
