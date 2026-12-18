@@ -13,7 +13,7 @@ import GestionCategoriasPage from './pages/admin/GestionCategoriasPage';
 import GestionTiposProductosPage from './pages/admin/GestionTiposProductosPage';
 import GestionProductosAtributosPage from './pages/admin/GestionProductosAtributosPage';
 import GestionProductosPage from './pages/admin/GestionProductosPage';
-
+import './App.css';
 
 
 const App: React.FC = () => {

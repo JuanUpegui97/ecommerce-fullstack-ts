@@ -1,10 +1,10 @@
 import axios from 'axios';
 import type { LoginCredentials, LoginResponse } from '../types/auth.types';
-import type { Categoria, CategoriaCrear } from './categoria';
+import type { Categoria, CategoriaCatalogoDTO, CategoriaCrear } from './categoria';
 import type { CrearProductoDTO, ProductoDTO, ProductoFormularioDTO, TipoProductoCrear, TiposProductos } from './tipos_productos';
 import type { TipoProductoAtributo } from './tipo_producto_atributo';
 import type { TipoProductoAtributoValor } from './tipo_producto_atributo_valor';
-import type { ActualizarVarianteDTO, CrearVarianteDTO, VarianteDTO } from './variantes';
+import type { ActualizarVarianteDTO, CrearVarianteDTO, VarianteDTO, VariantesShowDTO } from './variantes';
 import type { EstadisticasDashboard, ProductoDashboard } from './dashboard';
 
 
@@ -43,7 +43,7 @@ export const authService = {
 
 export const gestionProductos = {
 
-    getAll: () => api.get('/productos'),
+    getAll: () => api.get<VariantesShowDTO[]>('/productos'),
 
     getByTipoProducto: (tipoProductoId: number) => api.get<ProductoDTO[]>(`/productos/tipo/${tipoProductoId}`),
 
@@ -57,6 +57,8 @@ export const gestionProductos = {
 export const gestionCategorias = {
 
     getAll: () => api.get<Categoria[]>("/categoria"),
+
+    getCategoriasCatalogo: () => api.get<CategoriaCatalogoDTO[]>("/categoria/catalogo"),
 
     create: (data: CategoriaCrear) => api.post("/categoria", data)
 

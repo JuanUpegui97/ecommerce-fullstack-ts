@@ -3,16 +3,22 @@ import { ActualizarProductoDTO, CrearProductoDTO } from "../dto/producto.dto.js"
 
 export const obtenerProductos = async () => {
     const result = await pool.query(`
-        SELECT
-            id,
-            tipo_producto_id,
-            nombre,
-            descripcion,
-            activo,
-            fecha_creacion,
-            fecha_actualizacion
-        FROM productos
-        ORDER BY nombre
+        SELECT DISTINCT ON (p.id)
+        p.id,
+        p.tipo_producto_id,
+            p.nombre,
+            p.descripcion,
+            v.precio,
+            i.url
+        FROM productos p
+            INNER JOIN variantes v
+           ON p.id  = v.producto_id
+      INNER JOIN variante_imagenes i
+        ON i.variante_id = v.id
+        WHERE p.activo = TRUE
+        AND v.activo = TRUE
+        AND v.stock > 0 
+        ORDER BY p.id, v.precio ASC
     `);
 
     return result.rows;

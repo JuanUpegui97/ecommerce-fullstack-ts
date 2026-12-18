@@ -1,5 +1,5 @@
 import { crearCatergoriaSchema } from "../schemas/categoria.schema.js";
-import { crearCategoriaService, obtenerCategoriasService } from "../services/categoria.service.js"
+import { crearCategoriaService, obetenerCategoriasCatalogoService, obtenerCategoriasService } from "../services/categoria.service.js"
 import { Request, Response } from "express";
 
 
@@ -17,6 +17,25 @@ export const obtenerCategoriaController = async (req: Request, res: Response) =>
         return res.status(500).json({
 
             mensaje: "Error al obtener las categorías"
+
+        });
+
+    }
+}
+
+export const obtenerCategoriasCatalogoController = async (req: Request, res: Response) => {
+
+    try {
+
+        const categorias = await obetenerCategoriasCatalogoService();    
+
+        return res.status(200).json(categorias); 
+
+    } catch (error) {
+
+        return res.status(500).json({
+
+            mensaje: "Error al obtener las categorías para el catálogo"
 
         });
 

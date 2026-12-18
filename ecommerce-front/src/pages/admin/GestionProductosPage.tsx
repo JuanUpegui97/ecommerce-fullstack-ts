@@ -192,6 +192,9 @@ const GestionProductosPage = () => {
             ]);
 
             setEstadisticas(responseEstadisticas.data);
+
+            console.log ("estadisticas",responseEstadisticas.data);
+
             setProductosAleatorios(responseProductos.data);
 
         } catch (error) {
@@ -213,6 +216,8 @@ const GestionProductosPage = () => {
                 await cargarProductos(tipoProductoSeleccionado);
             }
 
+            await cargarDashboard();
+
             cerrarModalProducto();
 
         } catch (error) {
@@ -233,6 +238,8 @@ const GestionProductosPage = () => {
             if (tipoProductoSeleccionado) {
                 await cargarProductos(tipoProductoSeleccionado);
             }
+
+            await cargarDashboard();
 
             cerrarModalProducto();
 
@@ -279,6 +286,8 @@ const GestionProductosPage = () => {
                     imagenesProducto
                 );
             }
+
+            await cargarDashboard();
 
             await cargarVariantes(productoSeleccionado.id);
 
@@ -335,6 +344,8 @@ const GestionProductosPage = () => {
             }
 
             await cargarVariantes(productoSeleccionado.id);
+
+            await cargarDashboard();
 
             cerrarModalVariante();
 
